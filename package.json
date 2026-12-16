@@ -48,5 +48,13 @@
     "react": "19.3.1",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tactveil/tactveil-sdk.git"
+  },
+  "homepage": "https://tactveil.com",
+  "bugs": {
+    "url": "https://github.com/tactveil/tactveil-sdk/issues"
   }
 }
