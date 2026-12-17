@@ -91,3 +91,10 @@ describe("Tactveil browser SDK", () => {
     expect(calls.some((c) => c.path === "authorization/verify")).toBe(false);
   });
 });
+
+it("uses the public site for project configuration by default", async () => {
+  const request = vi.fn(async () => Response.json({ data: {} }));
+  vi.stubGlobal("fetch", request);
+  await new Tactveil(KEY).project();
+  expect(request).toHaveBeenCalledWith("https://tactveil.com/api/v1/client/config", expect.anything());
+});

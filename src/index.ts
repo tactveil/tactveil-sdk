@@ -10,7 +10,7 @@ import {
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 export interface TactveilOptions {
-  /** Tactveil API origin. Default https://api.tactveil.com */
+  /** Tactveil API origin. Default https://tactveil.com */
   apiUrl?: string;
   /**
    * Device-risk signals (FingerprintJS open source) are only collected when the project enabled
@@ -73,7 +73,7 @@ export interface Capabilities {
   conditionalMediation: boolean;
 }
 
-const DEFAULT_API = "https://api.tactveil.com";
+const DEFAULT_API = "https://tactveil.com";
 const PRIVATE_KEY_PREFIX = "tactveil:private:";
 const CREDENTIAL_KEY_PREFIX = "tactveil:credential:";
 
