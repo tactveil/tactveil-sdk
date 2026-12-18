@@ -8,13 +8,18 @@ Part of [Tactveil](https://tactveil.com). Developed in the [tactveil/tactveil](h
 
 ## Install
 
-Not on npm yet. Install from GitHub:
+Until the npm release, use Node.js 26 and pnpm 11 to build a JavaScript package with declarations from the monorepo.
 
 ```bash
-npm install github:tactveil/tactveil-sdk
+git clone https://github.com/tactveil/tactveil.git
+cd tactveil
+pnpm install --frozen-lockfile
+pnpm --filter @tactveil/sdk build
+cd packages/sdk
+pnpm pack
 ```
 
-The package ships TypeScript source; Node.js 24.7+ runs it directly, and bundlers compile it.
+In your application, run `npm install /path/to/tactveil-sdk-0.1.0.tgz`. The workspace uses TypeScript source directly. The tarball uses compiled JavaScript.
 
 ## Usage
 
@@ -26,7 +31,7 @@ const { code } = await tactveil.signIn();                       // passkey promp
 const { authorization } = await tactveil.authorize({ action: "withdraw", payload });
 ```
 
-React: `import { TactveilButton } from "@tactveil/sdk/react"`. The core bundle is about 4.5 KB gzipped; Semaphore and FingerprintJS load lazily, only when used.
+React: `import { TactveilButton } from "@tactveil/sdk/react"`. Semaphore and FingerprintJS load lazily. Passkey sign-in can use an in-memory credential hint when browser storage is blocked. Private enrollment requires persistent storage.
 
 Docs: [tactveil.com/docs](https://tactveil.com/docs). Verify our live signing keys: [tactveil.com/verify](https://tactveil.com/verify).
 

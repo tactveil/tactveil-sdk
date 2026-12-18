@@ -98,3 +98,26 @@ it("uses the public site for project configuration by default", async () => {
   await new Tactveil(KEY).project();
   expect(request).toHaveBeenCalledWith("https://tactveil.com/api/v1/client/config", expect.anything());
 });
+
+it("retains the login code and approval hint when browser storage is blocked", async () => {
+  vi.stubGlobal("localStorage", { setItem() { throw new Error("blocked"); }, getItem() { throw new Error("blocked"); } });
+  const calls = mockApi({
+    config: { body: { data: { projectId: "prj_1" } } },
+    "authentication/options": { body: { data: { challengeId: "one", options: {} } } },
+    "authentication/verify": { body: { data: { code: "exchange" } } },
+    "authorization/options": { body: { data: { challengeId: "two", options: {} } } },
+    "authorization/verify": { body: { data: { authorization: "approved" } } },
+  });
+  vi.mocked(startAuthentication).mockResolvedValue({ id: "hint" } as Awaited<ReturnType<typeof startAuthentication>>);
+  const tv = new Tactveil(KEY, { apiUrl: API });
+  await expect(tv.signIn()).resolves.toMatchObject({ code: "exchange" });
+  await expect(tv.authorize({ action: "vote", payload: {} })).resolves.toMatchObject({ authorization: "approved" });
+  expect(calls.find(c => c.path === "authorization/options")?.body.credentialId).toBe("hint");
+  await expect(tv.enrollPrivate()).rejects.toMatchObject({ code: "storage_unavailable" });
+  expect(calls.some(c => c.path === "private/enroll")).toBe(false);
+});
+
+it("does not cache a missing project response", async () => {
+  mockApi({ config: { body: { requestId: "req_1" } } });
+  await expect(new Tactveil(KEY, { apiUrl: API }).project()).rejects.toMatchObject({ code: "invalid_response", requestId: "req_1" });
+});

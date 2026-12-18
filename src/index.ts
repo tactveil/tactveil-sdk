@@ -21,13 +21,15 @@ export interface TactveilOptions {
 }
 
 export class TactveilError extends Error {
-  constructor(
-    public readonly code: string,
-    message: string,
-    public readonly status?: number,
-    public readonly requestId?: string,
-  ) {
+  readonly code: string;
+  readonly status?: number;
+  readonly requestId?: string;
+
+  constructor(code: string, message: string, status?: number, requestId?: string) {
     super(message);
+    this.code = code;
+    this.status = status;
+    this.requestId = requestId;
     this.name = "TactveilError";
   }
 }
@@ -82,10 +84,13 @@ export class Tactveil {
   private readonly timeoutMs: number;
   private config: Promise<ProjectConfig> | null = null;
 
-  constructor(
-    private readonly publishableKey: string,
-    private readonly opts: TactveilOptions = {},
-  ) {
+  private readonly publishableKey: string;
+  private readonly opts: TactveilOptions;
+  private credentialHint?: string;
+
+  constructor(publishableKey: string, opts: TactveilOptions = {}) {
+    this.publishableKey = publishableKey;
+    this.opts = opts;
     if (!/^pk_(test|live)_/.test(publishableKey)) throw new TactveilError("invalid_key", "expected a pk_test_ or pk_live_ publishable key");
     this.api = (opts.apiUrl ?? DEFAULT_API).replace(/\/$/, "");
     this.timeoutMs = opts.timeoutMs ?? 30_000;
@@ -95,10 +100,10 @@ export class Tactveil {
     const webauthn = browserSupportsWebAuthn();
     return {
       webauthn,
-      platformAuthenticator: webauthn ? await platformAuthenticatorIsAvailable() : false,
+      platformAuthenticator: webauthn ? await platformAuthenticatorIsAvailable().catch(() => false) : false,
       conditionalMediation:
         webauthn && typeof PublicKeyCredential.isConditionalMediationAvailable === "function"
-          ? await PublicKeyCredential.isConditionalMediationAvailable()
+          ? await PublicKeyCredential.isConditionalMediationAvailable().catch(() => false)
           : false,
     };
   }
@@ -119,6 +124,7 @@ export class Tactveil {
     if (!res.ok || !json || json.error) {
       throw new TactveilError(json?.error?.code ?? "http_error", json?.error?.message ?? `HTTP ${res.status}`, res.status, json?.requestId);
     }
+    if (json.data == null) throw new TactveilError("invalid_response", "missing API response data", res.status, json?.requestId);
     return json.data as T;
   }
 
@@ -200,7 +206,15 @@ export class Tactveil {
    * Amounts must be strings (e.g. amountMinor: "250000000"); numbers must be integers.
    */
   async authorize(input: { action: string; payload: JsonValue }): Promise<AuthorizeResult> {
-    const credentialId = localStorage.getItem(CREDENTIAL_KEY_PREFIX + (await this.project()).projectId) ?? undefined;
+    let credentialId = this.credentialHint;
+    if (!credentialId) {
+      const key = CREDENTIAL_KEY_PREFIX + (await this.project()).projectId;
+      try {
+        credentialId = localStorage.getItem(key) ?? undefined;
+      } catch {
+        // Discoverable credentials still work without persistent storage.
+      }
+    }
     const { challengeId, options } = await this.post<{ challengeId: string; options: PublicKeyCredentialRequestOptionsJSON }>("authorization/options", { ...input, credentialId });
     let response;
     try {
@@ -213,7 +227,12 @@ export class Tactveil {
 
   /** Credential id (public) of the last passkey used here, so approvals prompt for that passkey. */
   private async rememberCredential(id: string): Promise<void> {
-    localStorage.setItem(CREDENTIAL_KEY_PREFIX + (await this.project()).projectId, id);
+    this.credentialHint = id;
+    try {
+      localStorage.setItem(CREDENTIAL_KEY_PREFIX + (await this.project()).projectId, id);
+    } catch {
+      // A failed optional hint write must never discard a valid one-time code.
+    }
   }
 
   // ------------------------- private (zero-knowledge) authorization -------------------------
@@ -232,12 +251,20 @@ export class Tactveil {
    * with a passkey. The secret never leaves the device unless you call exportPrivateCredential().
    */
   async enrollPrivate(): Promise<{ rootVersion: number }> {
+    const key = await this.storageKey();
+    const probe = key + ":probe";
+    try {
+      localStorage.setItem(probe, "1");
+      localStorage.removeItem(probe);
+    } catch {
+      throw new TactveilError("storage_unavailable", "allow browser storage before enrolling a private credential");
+    }
     const { Identity } = await import("@semaphore-protocol/core");
     const identity = new Identity();
     const commitment = identity.commitment.toString();
     const approval = await this.authorize({ action: "tactveil.private.enroll", payload: { commitment } });
     const r = await this.post<{ root: string; version: number }>("private/enroll", { commitment, authorization: approval.authorization });
-    localStorage.setItem(await this.storageKey(), identity.export());
+    localStorage.setItem(key, identity.export());
     return { rootVersion: r.version };
   }
 
