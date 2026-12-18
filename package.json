@@ -1,6 +1,6 @@
 {
   "name": "@tactveil/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tactveil browser SDK: passkey sign-in, action approval, private (zero-knowledge) authorization, device risk.",
   "license": "Apache-2.0",
   "type": "module",
@@ -25,6 +25,7 @@
     "dist"
   ],
   "scripts": {
+    "prepack": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && npm run build",
     "build": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly --outDir dist/types",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
