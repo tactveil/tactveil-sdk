@@ -121,3 +121,13 @@ it("does not cache a missing project response", async () => {
   mockApi({ config: { body: { requestId: "req_1" } } });
   await expect(new Tactveil(KEY, { apiUrl: API }).project()).rejects.toMatchObject({ code: "invalid_response", requestId: "req_1" });
 });
+
+it("keeps cached project settings independent of callers", async () => {
+  const calls = mockApi({ config: { body: { data: { projectId: "prj_1", deviceEnabled: false } } } });
+  const client = new Tactveil(KEY, { apiUrl: API });
+  const [first, second] = await Promise.all([client.project(), client.project()]);
+  first.deviceEnabled = true;
+  second.projectId = "other";
+  expect(await client.project()).toMatchObject({ projectId: "prj_1", deviceEnabled: false });
+  expect(calls).toHaveLength(1);
+});

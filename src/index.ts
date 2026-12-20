@@ -134,7 +134,7 @@ export class Tactveil {
       this.config = null;
       throw e;
     });
-    return this.config;
+    return this.config.then(config => ({ ...config }));
   }
 
   private async deviceSignal(): Promise<{ visitorId: string; confidence: number } | undefined> {
