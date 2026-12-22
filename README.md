@@ -34,6 +34,10 @@ React: `import { TactveilButton } from "@tactveil/sdk/react"`. Semaphore and Fin
 
 Docs: [tactveil.com/docs](https://tactveil.com/docs). Verify our live signing keys: [tactveil.com/verify](https://tactveil.com/verify).
 
+## Request failures
+
+A timeout can occur after the service accepted a request. The SDK sends each request once. Check the outcome before repeating a one-time operation. Inspect `code` for `timeout`, `network_error` or `invalid_response`. For HTTP failures, use `status` and the available `requestId` to correlate logs. Browser access to response headers depends on CORS.
+
 ## Development
 
 ```bash

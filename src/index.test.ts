@@ -131,3 +131,24 @@ it("keeps cached project settings independent of callers", async () => {
   expect(await client.project()).toMatchObject({ projectId: "prj_1", deviceEnabled: false });
   expect(calls).toHaveLength(1);
 });
+
+it.each([
+  [200, "invalid_response"],
+  [503, "http_error"],
+] as const)("preserves the request ID for non-JSON HTTP %i responses", async (status, code) => {
+  vi.stubGlobal("fetch", async () => new Response("<html>unexpected</html>", {
+    status, headers: { "x-request-id": "req_edge" },
+  }));
+  await expect(new Tactveil(KEY).project()).rejects.toMatchObject({ code, status, requestId: "req_edge" });
+});
+
+it("reports a timeout while reading the response without retrying", async () => {
+  const request = vi.fn(async () => {
+    const response = new Response();
+    vi.spyOn(response, "text").mockRejectedValue(new DOMException("late", "TimeoutError"));
+    return response;
+  });
+  vi.stubGlobal("fetch", request);
+  await expect(new Tactveil(KEY).project()).rejects.toMatchObject({ code: "timeout" });
+  expect(request).toHaveBeenCalledTimes(1);
+});
