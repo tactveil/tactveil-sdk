@@ -2,37 +2,30 @@
 
 Browser SDK for Tactveil: passkey sign-up and sign-in, per-action approvals, private (zero-knowledge) authorization and consent-gated device risk.
 
-[![CI](https://github.com/tactveil/tactveil-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/tactveil/tactveil-sdk/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-a7b2ff)](LICENSE)
-
-Part of [Tactveil](https://tactveil.com). Developed in the [tactveil/tactveil](https://github.com/tactveil/tactveil) monorepo (`packages/sdk`); this repository carries that folder's history.
+[Documentation](https://tactveil.com/docs) · [Source](https://github.com/tactveil/tactveil-sdk) · [CI](https://github.com/tactveil/tactveil-sdk/actions/workflows/ci.yml) · [npm publisher](https://www.npmjs.com/~tactveil)
 
 ## Install
 
-Until the npm release, use Node.js 26 and pnpm 11 to build a JavaScript package with declarations from the monorepo.
-
 ```bash
-git clone https://github.com/tactveil/tactveil.git
-cd tactveil
-pnpm install --frozen-lockfile
-cd packages/sdk
-pnpm pack
+npm install @tactveil/sdk
 ```
 
-In your application, run `npm install /path/to/tactveil-sdk-0.2.0.tgz`. Packing rebuilds the generated `dist` directory from source. The tarball exports JavaScript and TypeScript declarations.
-
 ## Usage
+
+Create a [project](https://tactveil.com/signup), allow your application origin and use its publishable key. Call `signUp()` for a new account. For a returning user, call `signIn()` from a user action and send the code to [your backend](https://github.com/tactveil/tactveil-server).
 
 ```ts
 import { Tactveil } from "@tactveil/sdk";
 
-const tactveil = new Tactveil("pk_live_…", { apiUrl: "https://tactveil.com" });
-const { code } = await tactveil.signIn();                       // passkey prompt
+const tactveil = new Tactveil(publishableKey);
+const { code } = await tactveil.signIn();
+// Exchange code on your backend. For a separate approval, supply the intended payload.
 const { authorization } = await tactveil.authorize({ action: "withdraw", payload });
 ```
 
 React: `import { TactveilButton } from "@tactveil/sdk/react"`. Semaphore and FingerprintJS load lazily. Passkey sign-in can use an in-memory credential hint when browser storage is blocked. Private enrollment requires persistent storage.
 
-Docs: [tactveil.com/docs](https://tactveil.com/docs). Verify our live signing keys: [tactveil.com/verify](https://tactveil.com/verify).
+[Try the playground](https://tactveil.com/playground) · [Verify signing keys](https://tactveil.com/verify) · [API reference](https://tactveil.com/api/openapi)
 
 ## Request failures
 
@@ -40,16 +33,19 @@ A timeout can occur after the service accepted a request. The SDK sends each req
 
 ## Development
 
+From a checkout of this package, use Node.js 26 and run the following commands.
+
 ```bash
 npm install
 npm run typecheck
 npm test
+npm run build
 ```
 
 ## Security
 
-Report vulnerabilities privately: [Security → Report a vulnerability](https://github.com/tactveil/tactveil/security/advisories/new).
+Use the [private reporting instructions](https://github.com/tactveil/tactveil/blob/main/SECURITY.md).
 
 ## License
 
-[Apache-2.0](LICENSE)
+[Apache-2.0](https://github.com/tactveil/tactveil-sdk/blob/main/LICENSE)
