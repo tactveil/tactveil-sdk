@@ -112,6 +112,7 @@ export class Tactveil {
     const signal = AbortSignal.timeout(this.timeoutMs);
     const payload = JSON.stringify({ publishableKey: this.publishableKey, ...body });
     let res: Response;
+    let headerRequestId: string | undefined;
     let text: string;
     try {
       res = await fetch(`${this.api}/api/v1/client/${path}`, {
@@ -120,12 +121,13 @@ export class Tactveil {
         body: payload,
         signal,
       });
+      headerRequestId = res.headers.get("x-request-id") ?? undefined;
       text = await res.text();
     } catch (error) {
       const timedOut = signal.aborted || (error instanceof Error && error.name === "TimeoutError");
       const code = timedOut ? "timeout" : "network_error";
       const message = timedOut ? "Tactveil request timed out" : "could not reach Tactveil";
-      throw new TactveilError(code, message);
+      throw new TactveilError(code, message, undefined, headerRequestId);
     }
 
     let json: { data?: T; error?: { code?: string; message?: string }; requestId?: string } | null;
@@ -134,7 +136,7 @@ export class Tactveil {
     } catch {
       json = null;
     }
-    const requestId = json?.requestId ?? res.headers.get("x-request-id") ?? undefined;
+    const requestId = json?.requestId ?? headerRequestId;
     if (!res.ok || json?.error) {
       const code = json?.error?.code ?? "http_error";
       const message = json?.error?.message ?? `HTTP ${res.status}`;
